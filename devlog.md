@@ -31,9 +31,29 @@ Next I will probably start working on basic B-Tree operations.
 I now have the necessary file management functions.
 I am going to start implementing the actual B-Tree operations.
 I will be adding the create, insert, and search commands.
-When inserting into an empty B-Tree, I will need to allocate a root node and update the root ID in the header. 
-I also need to make sure that keys remain in sorted order and that their corresponding values stay in the correct positions.
+When inserting into an empty B-Tree, I will allocate a root node and update the root ID in the header. 
+I also will make sure that keys remain in sorted order and that their corresponding values stay in the correct positions.
 For searching, I plan to compare the requested key against the keys stored in a node and return its corresponding value if found.
 
 For now, I will limit insertion to a single root node with a maximum of 19 key/value pairs. 
 I think it makes more sense to get basic insertion and search working correctly before introducing node splitting and multiple levels.
+
+# 12-4-2026 2:05pm - Session 2 End
+I added command-line argument processing. 
+I also implemented the create, insert, and search commands, along with basic validation for invalid arguments, files, and unsigned integers.
+
+There were some problems while implementing insertion.
+One of them was shifting keys without shifting their corresponding values.
+This caused keys to become associated with incorrect values. 
+I fixed this by shifting both arrays together within the same for-loop.
+I also initially shifted entries in the wrong direction, which overwrote existing key/value pairs.
+I fixed this by starting at the end of the occupied portion of the arrays and working backward until I reached the correct insertion position.
+
+Another problem I had was forgetting to update the root ID in the header after allocating the first root node.
+Even though the node was written to the file, the program would still treat the B-Tree as empty because the root ID remained zero.
+I fixed this by updating the header with the newly allocated root's block ID.
+
+The program currently supports insertion and search within a single root node.
+I added checks to prevent duplicate keys and insertion into a full node.
+Since node splitting has not been implemented yet, the program will return an error if I attempt to insert more than 19 distinct keys.
+Later I plan to implement root splitting, child splitting, and insertion across multiple levels. 

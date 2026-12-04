@@ -1,3 +1,5 @@
+import sys
+
 # index file constants
 BLOCK_SIZE = 512
 MAGIC_NUMBER = b"4348PRJ3"
@@ -165,45 +167,170 @@ def allocate_node(index_file, parent_id=0):
 
     return new_node
 
-# session 1 testing
-if __name__ == "__main__":
-    print("Testing index creation")
-    create_index("test.idx")
 
-    with open("test.idx", "r+b") as index_file:
-        print("Valid index:", validate_index(index_file))
-        print("Initial header:", read_header(index_file))
+def find_position(node, key):
+    position = 0
 
-        print("\nTesting node allocation")
+    while position < node.num_keys and node.keys[position] < key:
+        position += 1
+
+    return position
+
+
+def insert_into_leaf(node, key, value):
+    position = find_position(node, key)
+
+    if position < node.num_keys and node.keys[position] == key:
+        raise ValueError("Key already exists")
+
+    if node.num_keys == MAX_KEYS:
+        raise ValueError("Node is full, splitting not implemented yet")
+
+    # shift keys and values together
+    for i in range(node.num_keys, position, -1):
+        node.keys[i] = node.keys[i - 1]
+        node.values[i] = node.values[i - 1]
+
+    node.keys[position] = key
+    node.values[position] = value
+    node.num_keys += 1
+
+
+def insert(index_file, key, value):
+    root_id, next_block_id = read_header(index_file)
+
+    if root_id == 0:
         root = allocate_node(index_file)
-
-        print("Block ID:", root.block_id)
-        print("Parent ID:", root.parent_id)
-
-        print("\nTesting node storage")
-        root.num_keys = 2
-        root.keys[0] = 15
-        root.values[0] = 100
-        root.keys[1] = 25
-        root.values[1] = 200
-
+        insert_into_leaf(root, key, value)
         write_node(index_file, root)
-        write_header(index_file, root.block_id, 2)
+        write_header(index_file, root.block_id, next_block_id + 1)
+    else:
+        root = read_node(index_file, root_id)
 
-        print("Updated header:", read_header(index_file))
+        # only leaf insertion for now
+        if any(root.children):
+            raise ValueError("Multi-level insertion not implemented yet")
 
-    print("\nTesting node retrieval")
+        insert_into_leaf(root, key, value)
+        write_node(index_file, root)
 
-    with open("test.idx", "rb") as index_file:
-        saved_node = read_node(index_file, 1)
 
-        print("Block ID:", saved_node.block_id)
-        print("Parent ID:", saved_node.parent_id)
-        print("Number of keys:", saved_node.num_keys)
-        print("Keys:", saved_node.keys[:saved_node.num_keys])
-        print("Values:", saved_node.values[:saved_node.num_keys])
+def search(index_file, key):
+    block_id, next_block_id = read_header(index_file)
+    visited = 0
 
-        index_file.seek(0, 2)
-        print("File size:", index_file.tell(), "bytes")
+    while block_id != 0:
+        if block_id >= next_block_id or visited >= next_block_id - 1:
+            raise ValueError("Invalid child pointer")
 
-        print("\nValid index:", validate_index(index_file))
+        node = read_node(index_file, block_id)
+        position = find_position(node, key)
+
+        if position < node.num_keys and node.keys[position] == key:
+            return node.values[position]
+
+        block_id = node.children[position]
+        visited += 1
+        del node
+
+    return None
+
+
+def validate_integer(argument):
+    try:
+        number = int(argument)
+    except ValueError:
+        raise ValueError("Key and value must be integers")
+
+    if number < 0 or number > MAX_UINT64:
+        raise ValueError("Integer must fit in an unsigned 64-bit value")
+
+    return number
+
+
+def handle_create(filename):
+    create_index(filename)
+    print("Created index:", filename)
+
+
+def handle_insert(index_file, key, value):
+    insert(index_file, key, value)
+    print(f"Inserted: {key},{value}")
+
+
+def handle_search(index_file, key):
+    value = search(index_file, key)
+
+    # zero is also a valid value
+    if value is None:
+        raise ValueError("Key not found")
+
+    print(f"{key},{value}")
+
+
+def show_usage():
+    print("Usage:")
+    print("python3 main.py create <index_file>")
+    print("python3 main.py insert <index_file> <key> <value>")
+    print("python3 main.py search <index_file> <key>")
+
+
+def main():
+    arguments = sys.argv
+
+    if len(arguments) < 2:
+        show_usage()
+        return 1
+
+    command = arguments[1]
+
+    if command == "create":
+        expected_count = 3
+    elif command == "insert":
+        expected_count = 5
+    elif command == "search":
+        expected_count = 4
+    else:
+        print("Error: Invalid command", file=sys.stderr)
+        show_usage()
+        return 1
+
+    if len(arguments) != expected_count:
+        print("Error: Incorrect number of arguments", file=sys.stderr)
+        show_usage()
+        return 1
+
+    filename = arguments[2]
+
+    try:
+        if command == "create":
+            handle_create(filename)
+        else:
+            key = validate_integer(arguments[3])
+            mode = "r+b" if command == "insert" else "rb"
+
+            with open(filename, mode) as index_file:
+                if not validate_index(index_file):
+                    raise ValueError("Invalid index file")
+
+                if command == "insert":
+                    value = validate_integer(arguments[4])
+                    handle_insert(index_file, key, value)
+                else:
+                    handle_search(index_file, key)
+
+    except FileExistsError:
+        print("Error: Index file already exists", file=sys.stderr)
+        return 1
+    except FileNotFoundError:
+        print("Error: Index file or path not found", file=sys.stderr)
+        return 1
+    except (OSError, ValueError, OverflowError) as error:
+        print("Error:", error, file=sys.stderr)
+        return 1
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
