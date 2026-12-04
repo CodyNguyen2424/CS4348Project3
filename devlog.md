@@ -57,3 +57,17 @@ The program currently supports insertion and search within a single root node.
 I added checks to prevent duplicate keys and insertion into a full node.
 Since node splitting has not been implemented yet, the program will return an error if I attempt to insert more than 19 distinct keys.
 Later I plan to implement root splitting, child splitting, and insertion across multiple levels. 
+
+# 12-4-2026 5:04pm - Session 3 Start
+I have basic insertion and search within a single root node.
+The program currently returns an error when attempting to insert into a full node.
+I plan to fix this by adding root splitting, child splitting, and insertion across multiple levels.
+
+Since each node can hold a maximum of 19 keys, I will split full nodes by moving the middle key and its corresponding value into the parent node. 
+The remaining 18 key/value pairs will be divided evenly between two nodes. 
+
+I plan to split full nodes before descending into them rather than splitting them after insertion. 
+I think this will probably make it easier to manage the three-node memory restriction. 
+
+I plan to test insertion with more than 19 keys and eventually with enough keys to create multiple levels.
+I want to have a working B-Tree that can grow as more key/value pairs are inserted.
