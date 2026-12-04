@@ -26,3 +26,14 @@ I fixed this by updating the header after writing each new node.
 I also added a check for the file size to make sure each block occupies exactly 512 bytes.
 
 Next I will probably start working on basic B-Tree operations.
+
+# 12-4-2026 11:33am - Session 2 Start
+I now have the necessary file management functions.
+I am going to start implementing the actual B-Tree operations.
+I will be adding the create, insert, and search commands.
+When inserting into an empty B-Tree, I will need to allocate a root node and update the root ID in the header. 
+I also need to make sure that keys remain in sorted order and that their corresponding values stay in the correct positions.
+For searching, I plan to compare the requested key against the keys stored in a node and return its corresponding value if found.
+
+For now, I will limit insertion to a single root node with a maximum of 19 key/value pairs. 
+I think it makes more sense to get basic insertion and search working correctly before introducing node splitting and multiple levels.
