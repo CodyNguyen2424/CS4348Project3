@@ -90,3 +90,16 @@ I created a separate function to update these parent IDs.
 
 The program now supports insertion and search across multiple levels.
 Later I plan to implement B-Tree traversal and the remaining three commands, which are load, print, and extract. 
+
+# 12-4-2026 10:12pm - Session 4 Start
+The main B-Tree operations are implemented.
+I am going to start working on the remaining three commands, which are load, print, and extract.
+
+For load, I plan to read a CSV file one line at a time, convert each key/value pair into unsigned integers, and use the existing insertion function.
+I do not think I need to make many changes to the insertion function since loading a CSV file is essentially performing multiple insertions.
+
+For print and extract commands, I will implement in-order traversal so that key/value pairs are accessed in sorted order.
+I plan to use the same traversal function for both commands. 
+Print will display the pairs in the terminal, while extract will write them to a CSV file. 
+I am thinking of using a stack that stores block IDs and traversal positions rather than actual node objects.
+This is to maintain the three-node memory restriction during traversal.
