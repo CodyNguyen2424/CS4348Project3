@@ -1,4 +1,5 @@
 import sys
+import csv
 
 # index file constants
 BLOCK_SIZE = 512
@@ -355,6 +356,47 @@ def search(index_file, key):
     return None
 
 
+def traverse(index_file):
+    root_id, next_block_id = read_header(index_file)
+
+    if root_id == 0:
+        return
+
+    # stack keeps block IDs and positions only
+    stack = [(root_id, 0)]
+    visited = 0
+
+    while stack:
+        block_id, step = stack.pop()
+
+        if block_id < 1 or block_id >= next_block_id:
+            raise ValueError("Invalid child pointer")
+
+        if step == 0:
+            visited += 1
+            if visited >= next_block_id:
+                raise ValueError("Invalid tree structure")
+
+        node = read_node(index_file, block_id)
+        position = step // 2
+
+        if step < node.num_keys * 2:
+            stack.append((block_id, step + 1))
+
+        # alternate between child pointers and key/value pairs
+        if step % 2 == 0:
+            child_id = node.children[position]
+            del node
+
+            if child_id != 0:
+                stack.append((child_id, 0))
+        else:
+            key = node.keys[position]
+            value = node.values[position]
+            del node
+            yield key, value
+
+
 def validate_integer(argument):
     try:
         number = int(argument)
@@ -387,11 +429,52 @@ def handle_search(index_file, key):
     print(f"{key},{value}")
 
 
+def handle_load(index_file, csv_filename):
+    loaded_count = 0
+
+    with open(csv_filename, "r", newline="", encoding="utf-8") as csv_file:
+        reader = csv.reader(csv_file, strict=True)
+
+        for pair in reader:
+            try:
+                if len(pair) != 2:
+                    raise ValueError("Expected one key and one value")
+
+                key = validate_integer(pair[0])
+                value = validate_integer(pair[1])
+                insert(index_file, key, value)
+            except ValueError as error:
+                raise ValueError(f"CSV line {reader.line_num}: {error}")
+
+            loaded_count += 1
+
+    print("Loaded pairs:", loaded_count)
+
+
+def handle_print(index_file):
+    for key, value in traverse(index_file):
+        print(f"{key},{value}")
+
+
+def handle_extract(index_file, output_filename):
+    # x protects existing output files
+    with open(output_filename, "x", newline="", encoding="utf-8") as output_file:
+        writer = csv.writer(output_file, lineterminator="\n")
+
+        for key, value in traverse(index_file):
+            writer.writerow([key, value])
+
+    print("Extracted pairs to:", output_filename)
+
+
 def show_usage():
     print("Usage:")
     print("python3 main.py create <index_file>")
     print("python3 main.py insert <index_file> <key> <value>")
     print("python3 main.py search <index_file> <key>")
+    print("python3 main.py load <index_file> <csv_file>")
+    print("python3 main.py print <index_file>")
+    print("python3 main.py extract <index_file> <output_file>")
 
 
 def main():
@@ -407,8 +490,10 @@ def main():
         expected_count = 3
     elif command == "insert":
         expected_count = 5
-    elif command == "search":
+    elif command in ("search", "load", "extract"):
         expected_count = 4
+    elif command == "print":
+        expected_count = 3
     else:
         print("Error: Invalid command", file=sys.stderr)
         show_usage()
@@ -425,26 +510,39 @@ def main():
         if command == "create":
             handle_create(filename)
         else:
-            key = validate_integer(arguments[3])
-            mode = "r+b" if command == "insert" else "rb"
+            mode = "r+b" if command in ("insert", "load") else "rb"
 
             with open(filename, mode) as index_file:
                 if not validate_index(index_file):
                     raise ValueError("Invalid index file")
 
                 if command == "insert":
+                    key = validate_integer(arguments[3])
                     value = validate_integer(arguments[4])
                     handle_insert(index_file, key, value)
-                else:
+                elif command == "search":
+                    key = validate_integer(arguments[3])
                     handle_search(index_file, key)
+                elif command == "load":
+                    handle_load(index_file, arguments[3])
+                elif command == "print":
+                    handle_print(index_file)
+                elif command == "extract":
+                    handle_extract(index_file, arguments[3])
 
     except FileExistsError:
-        print("Error: Index file already exists", file=sys.stderr)
+        if command == "extract":
+            print("Error: Output file already exists", file=sys.stderr)
+        else:
+            print("Error: Index file already exists", file=sys.stderr)
         return 1
-    except FileNotFoundError:
-        print("Error: Index file or path not found", file=sys.stderr)
+    except FileNotFoundError as error:
+        if command == "load" and error.filename == arguments[3]:
+            print("Error: CSV file not found", file=sys.stderr)
+        else:
+            print("Error: Index file or path not found", file=sys.stderr)
         return 1
-    except (OSError, ValueError, OverflowError) as error:
+    except (OSError, ValueError, OverflowError, csv.Error) as error:
         print("Error:", error, file=sys.stderr)
         return 1
 

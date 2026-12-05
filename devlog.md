@@ -103,3 +103,26 @@ I plan to use the same traversal function for both commands.
 Print will display the pairs in the terminal, while extract will write them to a CSV file. 
 I am thinking of using a stack that stores block IDs and traversal positions rather than actual node objects.
 This is to maintain the three-node memory restriction during traversal.
+
+# 12-4-2026 12:51pm - Session 4 End
+I now have B-Tree traversal and the remaining commands, load, print, and extract.
+For load, I used Python's built-in CSV library to read each key/value pair and pass it into the existing insertion function.
+I also made it so that the print and extract commands share the same traversal function.
+
+There were a few problems while doing traversal. 
+One of them was traversing nodes in the wrong order.
+This caused key/value pairs to be displayed out of order.
+I fixed this by switching between visiting child pointers and processing key/value pairs. 
+I used even numbered traversal steps for child pointers and odd numbered steps for key/value pairs.
+
+Another problem I had was forgetting to process keys stored in the internal nodes.
+I had to take into account for the key/value pairs that were promoted into parent nodes during splitting.
+I also forgot to visit the last child pointer of each node.
+Since a node has one more child pointer than keys, my original traversal boundaries caused the last subtree to be skipped. 
+I fixed this by adjusting the traversal boundaries to include the final child pointer.
+
+To maintain the three-node memory restriction, I used a stack,
+The stack stores block IDs and traversal positions instead of actual node objects. 
+I also made sure that the extract command cannot overwrite an existing file.
+All six required commands are now in the program. 
+For the next session, I plan to focus on testing the entire program.
