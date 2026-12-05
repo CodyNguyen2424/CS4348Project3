@@ -71,3 +71,22 @@ I think this will probably make it easier to manage the three-node memory restri
 
 I plan to test insertion with more than 19 keys and eventually with enough keys to create multiple levels.
 I want to have a working B-Tree that can grow as more key/value pairs are inserted.
+
+# 12-4-2026 8:51pm - Session 3 End
+I implemented root splitting, child splitting, and insertion across multiple levels. 
+The program is no longer limited to 19 key/value pairs in a single root node.
+I decided to split full nodes before descending into them so that there will always be enough space when inserting into a leaf node.
+
+A problem I had was incorrectly redistributing keys and values when splitting nodes.
+I had some trouble determining which array positions should be moved into the new sibling.
+I fixed this by promoting the middle key and its corresponding value into the parent node, keeping the first nine pairs in the original node, and moving the last nine pairs into the new sibling.
+
+Another problem I had was incorrectly shifting child pointers when inserting the promoted key into the parent node.
+I used incorrect loop boundaries because I did not account for a node having one more child pointer than keys.
+I fixed this by using separate for-loops for shifting key/value pairs and child pointers.
+
+I also forgot to update the parent IDs of children that were moved into a new sibling when splitting an internal node.
+I created a separate function to update these parent IDs. 
+
+The program now supports insertion and search across multiple levels.
+Later I plan to implement B-Tree traversal and the remaining three commands, which are load, print, and extract. 

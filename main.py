@@ -184,7 +184,7 @@ def insert_into_leaf(node, key, value):
         raise ValueError("Key already exists")
 
     if node.num_keys == MAX_KEYS:
-        raise ValueError("Node is full, splitting not implemented yet")
+        raise ValueError("Node is full")
 
     # shift keys and values together
     for i in range(node.num_keys, position, -1):
@@ -196,23 +196,142 @@ def insert_into_leaf(node, key, value):
     node.num_keys += 1
 
 
+def update_parent(index_file, block_id, parent_id):
+    child = read_node(index_file, block_id)
+    child.parent_id = parent_id
+    write_node(index_file, child)
+
+
+def split_child(index_file, parent_id, position):
+    parent = read_node(index_file, parent_id)
+    child = read_node(index_file, parent.children[position])
+    sibling = allocate_node(index_file, parent_id)
+
+    middle = MIN_DEGREE - 1
+    middle_key = child.keys[middle]
+    middle_value = child.values[middle]
+
+    sibling.num_keys = middle
+    child.parent_id = parent_id
+
+    # move right half into new sibling
+    for i in range(middle):
+        old_position = i + MIN_DEGREE
+        sibling.keys[i] = child.keys[old_position]
+        sibling.values[i] = child.values[old_position]
+
+        child.keys[old_position] = 0
+        child.values[old_position] = 0
+
+    child.keys[middle] = 0
+    child.values[middle] = 0
+    child.num_keys = middle
+
+    moved_children = []
+
+    for i in range(MIN_DEGREE):
+        old_position = i + MIN_DEGREE
+        sibling.children[i] = child.children[old_position]
+        child.children[old_position] = 0
+
+        if sibling.children[i] != 0:
+            moved_children.append(sibling.children[i])
+
+    # make room for promoted pair
+    for i in range(parent.num_keys, position, -1):
+        parent.keys[i] = parent.keys[i - 1]
+        parent.values[i] = parent.values[i - 1]
+
+    for i in range(parent.num_keys + 1, position + 1, -1):
+        parent.children[i] = parent.children[i - 1]
+
+    parent.keys[position] = middle_key
+    parent.values[position] = middle_value
+    parent.children[position + 1] = sibling.block_id
+    parent.num_keys += 1
+
+    write_node(index_file, child)
+    write_node(index_file, sibling)
+    write_node(index_file, parent)
+
+    sibling_id = sibling.block_id
+
+    # release all three before reading moved children
+    del parent
+    del child
+    del sibling
+
+    for child_id in moved_children:
+        update_parent(index_file, child_id, sibling_id)
+
+
+def split_root(index_file, root_id):
+    new_root = allocate_node(index_file)
+    new_root.children[0] = root_id
+    new_root_id = new_root.block_id
+
+    write_node(index_file, new_root)
+    del new_root
+
+    split_child(index_file, new_root_id, 0)
+
+    old_root_id, next_block_id = read_header(index_file)
+    write_header(index_file, new_root_id, next_block_id)
+
+    return new_root_id
+
+
+def insert_non_full(index_file, block_id, key, value):
+    while True:
+        node = read_node(index_file, block_id)
+        position = find_position(node, key)
+
+        if node.children[0] == 0:
+            insert_into_leaf(node, key, value)
+            write_node(index_file, node)
+            return
+
+        child_id = node.children[position]
+        child = read_node(index_file, child_id)
+
+        if child.num_keys == MAX_KEYS:
+            # split before descending
+            del child
+            del node
+            split_child(index_file, block_id, position)
+
+            node = read_node(index_file, block_id)
+            position = find_position(node, key)
+            child_id = node.children[position]
+        else:
+            del child
+
+        block_id = child_id
+        del node
+
+
 def insert(index_file, key, value):
     root_id, next_block_id = read_header(index_file)
+
+    # reject duplicates before changing any blocks
+    if search(index_file, key) is not None:
+        raise ValueError("Key already exists")
 
     if root_id == 0:
         root = allocate_node(index_file)
         insert_into_leaf(root, key, value)
         write_node(index_file, root)
         write_header(index_file, root.block_id, next_block_id + 1)
-    else:
-        root = read_node(index_file, root_id)
+        return
 
-        # only leaf insertion for now
-        if any(root.children):
-            raise ValueError("Multi-level insertion not implemented yet")
+    root = read_node(index_file, root_id)
+    root_is_full = root.num_keys == MAX_KEYS
+    del root
 
-        insert_into_leaf(root, key, value)
-        write_node(index_file, root)
+    if root_is_full:
+        root_id = split_root(index_file, root_id)
+
+    insert_non_full(index_file, root_id, key, value)
 
 
 def search(index_file, key):
