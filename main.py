@@ -82,7 +82,75 @@ def validate_index(index_file):
     if file_size != next_block_id * BLOCK_SIZE:
         return False
 
-    return True
+    if root_id == 0:
+        return next_block_id == 1
+
+    try:
+        return validate_tree(index_file, root_id, next_block_id)
+    except (ValueError, OverflowError):
+        return False
+
+
+def validate_tree(index_file, root_id, next_block_id):
+    stack = [(root_id, 0, -1, MAX_UINT64 + 1, 0)]
+    visited = set()
+    leaf_depth = None
+
+    while stack:
+        block_id, parent_id, lower_key, upper_key, depth = stack.pop()
+
+        if block_id < 1 or block_id >= next_block_id:
+            return False
+
+        if block_id in visited:
+            return False
+
+        visited.add(block_id)
+        node = read_node(index_file, block_id)
+
+        if node.parent_id != parent_id:
+            return False
+
+        minimum_keys = 1 if block_id == root_id else MIN_DEGREE - 1
+        if node.num_keys < minimum_keys or node.num_keys > MAX_KEYS:
+            return False
+
+        previous_key = lower_key
+        for i in range(node.num_keys):
+            if node.keys[i] <= previous_key or node.keys[i] >= upper_key:
+                return False
+            previous_key = node.keys[i]
+
+        if node.children[0] == 0:
+            for i in range(node.num_keys + 1):
+                if node.children[i] != 0:
+                    return False
+
+            if leaf_depth is None:
+                leaf_depth = depth
+            elif depth != leaf_depth:
+                return False
+        else:
+            for i in range(node.num_keys + 1):
+                child_id = node.children[i]
+
+                if child_id < 1 or child_id >= next_block_id:
+                    return False
+
+                child_lower = lower_key
+                child_upper = upper_key
+
+                if i > 0:
+                    child_lower = node.keys[i - 1]
+                if i < node.num_keys:
+                    child_upper = node.keys[i]
+
+                stack.append((child_id, block_id, child_lower,
+                              child_upper, depth + 1))
+
+        del node
+
+    return len(visited) == next_block_id - 1
 
 
 def read_node(index_file, block_id):
@@ -398,12 +466,23 @@ def traverse(index_file):
 
 
 def validate_integer(argument):
-    try:
-        number = int(argument)
-    except ValueError:
+    argument = argument.strip()
+
+    if argument.startswith("-"):
+        raise ValueError("Integer must fit in an unsigned 64-bit value")
+
+    if argument.startswith("+"):
+        argument = argument[1:]
+
+    if not argument or not argument.isascii() or not argument.isdigit():
         raise ValueError("Key and value must be integers")
 
-    if number < 0 or number > MAX_UINT64:
+    argument = argument.lstrip("0") or "0"
+    if len(argument) > len(str(MAX_UINT64)):
+        raise ValueError("Integer must fit in an unsigned 64-bit value")
+
+    number = int(argument)
+    if number > MAX_UINT64:
         raise ValueError("Integer must fit in an unsigned 64-bit value")
 
     return number
@@ -539,6 +618,8 @@ def main():
     except FileNotFoundError as error:
         if command == "load" and error.filename == arguments[3]:
             print("Error: CSV file not found", file=sys.stderr)
+        elif command == "extract" and error.filename == arguments[3]:
+            print("Error: Output path not found", file=sys.stderr)
         else:
             print("Error: Index file or path not found", file=sys.stderr)
         return 1

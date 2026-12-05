@@ -104,7 +104,7 @@ Print will display the pairs in the terminal, while extract will write them to a
 I am thinking of using a stack that stores block IDs and traversal positions rather than actual node objects.
 This is to maintain the three-node memory restriction during traversal.
 
-# 12-4-2026 12:51pm - Session 4 End
+# 12-5-2026 12:51am - Session 4 End
 I now have B-Tree traversal and the remaining commands, load, print, and extract.
 For load, I used Python's built-in CSV library to read each key/value pair and pass it into the existing insertion function.
 I also made it so that the print and extract commands share the same traversal function.
@@ -137,3 +137,23 @@ Some invalid inputs I will look at are incorrect command-line arguments, missing
 I also want to make sure that the program correctly handles empty B-Trees and prevents existing files from being overwritten.
 I want to see how large of a CSV file I can run with keys in ascending, descending, and random order.
 I want to make sure that the header, block sizes, parent IDs, and child pointers follow the project specifications.
+
+# 12-5-2026 5:50pm - Session 5 End
+I tested all six commands and checked validation during this session. 
+I did not need to make any major changes to the B-Tree insertion, searching, splitting, or traversal functions.
+
+One problem I found was that the original index validation function only checked the header and file size.
+An index file could have a valid header and the correct file size but still contain an invalid B-Tree structure. 
+I fixed this by adding a separate function called validate_tree(). 
+It checks parent IDs, child pointers, key ordering, the number of keys in each node, and whether all leaf nodes are at the same depth.
+
+Another problem was that missing child pointers could cause the print and extract commands to skip entire subtrees without returning an error
+I added checks for invalid child pointers and kept track of visited block IDs.
+
+Python's int() function accepted some wrong formats, such as numbers containing underscores.
+I added checks to make sure that inputs contain valid decimal digits and fit within the unsigned 64-bit range.
+
+I created thousands of key/value pairs in ascending, descending, and random order. 
+This was to check incorrect arguments, malformed CSV files, duplicate keys, corrupted index files, and integer boundaries.
+The program retrieved the correct key/value pairs and stayed within the three-node memory restriction.
+In the next session I will probably review the project specifications one more time, complete the README, and remove all the unnecessary testing files.
