@@ -126,3 +126,14 @@ The stack stores block IDs and traversal positions instead of actual node object
 I also made sure that the extract command cannot overwrite an existing file.
 All six required commands are now in the program. 
 For the next session, I plan to focus on testing the entire program.
+
+# 12-5-2026 2:44pm - Session 5 Start
+The program has all 6 commands.
+Now I plan to focus on testing the entire program and fixing any remaining bugs. 
+I don't think I am going to add anything new.
+
+I am going to start by testing each command with valid and invalid inputs.
+Some invalid inputs I will look at are incorrect command-line arguments, missing files, duplicate keys, malformed CSV files, and integers outside the unsigned 64-bit range.
+I also want to make sure that the program correctly handles empty B-Trees and prevents existing files from being overwritten.
+I want to see how large of a CSV file I can run with keys in ascending, descending, and random order.
+I want to make sure that the header, block sizes, parent IDs, and child pointers follow the project specifications.
