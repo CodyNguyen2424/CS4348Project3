@@ -169,3 +169,12 @@ I will probably just include a description of the project, the purpose of main.p
 Over the past few sessions, I created quite a few CSV and index files for testing. 
 I am going to remove these files from the repo before submitting.
 I am going to look at the devlog and commit history to make sure everything is recorded correctly.
+
+# 12-5-2026 9:01pm - Session 6 End
+I reviewed the project specifications and grading rubric again to make sure I did not miss any requirements. 
+I did some final testing on all 6 commands and checked that the program correctly stored and retrieved key/value pairs between separate executions.
+I did not find any problems during the final tests, so I decided to keep main.py unchanged.
+
+I completed the README with a description of the project, the purpose of each file, and instructions for running all 6 commands.
+I also removed the unnecessary CSV files, index files, and other files that were generated during testing.
+This should be my last commit before I submit everything.
