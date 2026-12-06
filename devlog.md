@@ -3,7 +3,7 @@ I will be using python for Project 3.
 I plan to implement the program in one file, main.py.
 I have started by reviewing the project instructions, specifications, and grading rubric.
 It looks like I will be creating a command-line program that uses a B-Tree to store and manage key/value pairs in a binary index file. 
-The program will have six commands: create, insert, search, load, print, and extract.
+The program will have 6 commands: create, insert, search, load, print, and extract.
 
 For this session, I plan to focus on the binary file.
 I will be implementing functions for converting integers to and from bytes, creating index files, managing the header, reading and writing nodes, and allocating new blocks.
@@ -124,7 +124,7 @@ I fixed this by adjusting the traversal boundaries to include the final child po
 To maintain the three-node memory restriction, I used a stack,
 The stack stores block IDs and traversal positions instead of actual node objects. 
 I also made sure that the extract command cannot overwrite an existing file.
-All six required commands are now in the program. 
+All 6 required commands are now in the program. 
 For the next session, I plan to focus on testing the entire program.
 
 # 12-5-2026 2:44pm - Session 5 Start
@@ -139,7 +139,7 @@ I want to see how large of a CSV file I can run with keys in ascending, descendi
 I want to make sure that the header, block sizes, parent IDs, and child pointers follow the project specifications.
 
 # 12-5-2026 5:50pm - Session 5 End
-I tested all six commands and checked validation during this session. 
+I tested all 6 commands and checked validation during this session. 
 I did not need to make any major changes to the B-Tree insertion, searching, splitting, or traversal functions.
 
 One problem I found was that the original index validation function only checked the header and file size.
@@ -157,3 +157,15 @@ I created thousands of key/value pairs in ascending, descending, and random orde
 This was to check incorrect arguments, malformed CSV files, duplicate keys, corrupted index files, and integer boundaries.
 The program retrieved the correct key/value pairs and stayed within the three-node memory restriction.
 In the next session I will probably review the project specifications one more time, complete the README, and remove all the unnecessary testing files.
+
+# 12-5-2026 7:25pm - Session 6 Start
+I have the 6 commands and fixed the validation problems from the last session.
+I plan to review the project specifications and grading rubric one more time to make sure I have not missed any requirements.
+I will perform some final tests on all six commands and make sure that the program correctly stores and retrieves key/value pairs between separate executions. 
+
+I still need to complete the README. 
+I will probably just include a description of the project, the purpose of main.py, and instructions for running all six commands from the terminal.
+
+Over the past few sessions, I created quite a few CSV and index files for testing. 
+I am going to remove these files from the repo before submitting.
+I am going to look at the devlog and commit history to make sure everything is recorded correctly.
